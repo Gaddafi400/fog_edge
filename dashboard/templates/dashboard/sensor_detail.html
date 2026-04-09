@@ -1,0 +1,98 @@
+{% extends "dashboard/base.html" %}
+
+{% block title %}{{ label }} – Dashboard{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item active">{{ label }}</li>
+    </ol>
+</nav>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">{{ label }} <small class="text-muted">({{ unit }})</small></h5>
+        <canvas id="sensorChart" height="100"></canvas>
+    </div>
+</div>
+
+<div class="text-center">
+    <button class="btn btn-outline-primary btn-sm" id="btnRefresh">
+        <i class="bi bi-arrow-clockwise"></i> Refresh Data
+    </button>
+    <button class="btn btn-outline-success btn-sm" id="btnAutoRefresh">
+        <i class="bi bi-play-circle"></i> Auto-refresh (5s)
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const ctx = document.getElementById('sensorChart').getContext('2d');
+const chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [],
+        datasets: [{
+            label: '{{ label }}',
+            data: [],
+            borderColor: 'rgb(13, 110, 253)',
+            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+        }, {
+            label: 'Anomalies',
+            data: [],
+            borderColor: 'rgb(220, 53, 69)',
+            backgroundColor: 'rgba(220, 53, 69, 0.6)',
+            pointRadius: 6,
+            pointStyle: 'triangle',
+            showLine: false,
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: { title: { display: true, text: '{{ unit }}' } },
+            x: { title: { display: true, text: 'Time' } }
+        }
+    }
+});
+
+function fetchData() {
+    fetch("{% url 'chart_data' sensor_type %}")
+        .then(r => r.json())
+        .then(d => {
+            chart.data.labels = d.labels;
+            chart.data.datasets[0].data = d.values;
+            // Show anomaly points only where flagged
+            chart.data.datasets[1].data = d.values.map((v, i) => d.anomalies[i] ? v : null);
+            chart.update();
+        });
+}
+
+fetchData();
+
+document.getElementById('btnRefresh').addEventListener('click', fetchData);
+
+let autoInterval = null;
+document.getElementById('btnAutoRefresh').addEventListener('click', function() {
+    if (autoInterval) {
+        clearInterval(autoInterval);
+        autoInterval = null;
+        this.innerHTML = '<i class="bi bi-play-circle"></i> Auto-refresh (5s)';
+        this.classList.replace('btn-outline-danger', 'btn-outline-success');
+    } else {
+        autoInterval = setInterval(fetchData, 5000);
+        this.innerHTML = '<i class="bi bi-stop-circle"></i> Stop auto-refresh';
+        this.classList.replace('btn-outline-success', 'btn-outline-danger');
+    }
+});
+</script>
+{% endblock %}

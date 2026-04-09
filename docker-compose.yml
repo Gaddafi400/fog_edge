@@ -1,0 +1,27 @@
+version: "3.9"
+
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_DEBUG=True
+      - DISPATCH_MODE=http
+      - BACKEND_URL=http://backend:8000
+    volumes:
+      - ./db.sqlite3:/app/db.sqlite3
+    command: >
+      sh -c "python manage.py migrate --run-syncdb &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2"
+
+  sensors:
+    build: .
+    depends_on:
+      - backend
+    environment:
+      - DISPATCH_MODE=http
+      - BACKEND_URL=http://backend:8000
+      - FOG_BATCH_SIZE=5
+      - FOG_BATCH_TIMEOUT=10
+    command: python run_sensors.py
