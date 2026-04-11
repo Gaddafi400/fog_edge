@@ -25,7 +25,7 @@ processes readings before dispatching to the cloud backend via HTTP or AWS SQS.
 | Light         | lux     | 2s       |
 | Motion        | events  | 4s       |
 
-## Quick Start (Local)
+## Running the project simply follow the instructions below
 
 ```bash
 # 1. Install dependencies
@@ -56,23 +56,3 @@ python run_sensors.py
 | FOG_BATCH_SIZE    | 5                        | Readings per batch                  |
 | FOG_BATCH_TIMEOUT | 10                       | Max seconds before flushing a batch |
 | DJANGO_DEBUG      | True                     | Django debug mode                   |
-
-## Project Structure
-
-```
-fog_edge_project/
-├── config/              # Django project settings & URLs
-├── dashboard/           # Django app: models, views, templates
-│   ├── management/commands/consume_sqs.py
-│   ├── templates/dashboard/
-│   └── views.py         # Ingest API + dashboard views
-├── sensors/
-│   ├── mock_sensors.py  # 5 threaded sensor simulators
-│   └── fog_node.py      # Batching, edge processing, dispatch
-├── aws/
-│   └── sqs-stack.yml    # CloudFormation for SQS
-├── run_sensors.py       # Entry point for sensor + fog layer
-├── Dockerfile
-├── docker-compose.yml
-└── requirements.txt
-```
